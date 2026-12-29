@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103d40">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.svg">
+<title>SnoreFit • Yoga & Breath</title><link rel="stylesheet" href="training.css">
+<script src="training.js" defer></script>
+</head>
+<body><main>
+<header><a class="back" href="./index.html">‹ SnoreFit</a><span class="eyebrow">GUIDED TRAINING</span></header>
+<nav class="tabs" aria-label="Workout"><a href="./index.html">Snoring</a><button id="suryaTab" type="button" aria-pressed="true">Surya Namaskar</button><button id="breathTab" type="button" aria-pressed="false">Pranayama</button></nav>
+<div class="heading"><h1 id="title">Surya Namaskar</h1><p id="subtitle">12 poses · guided motion</p></div>
+<section class="player" aria-label="Workout player">
+  <div class="status"><span id="position">Pose 1 of 12</span><span id="round">Sequence 1 of 2</span></div>
+  <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
+  <div id="stageVisual" class="stage">
+    <canvas id="figure" width="720" height="500" role="img" aria-label="Animated posture illustration"></canvas>
+    <div id="breathingVisual" hidden><div class="orb-ring"><div id="orb" class="orb"></div><div id="orbLabel">Ready</div></div><div class="zones" aria-label="Breathing focus"><span>Upper</span><span>Middle</span><span>Lower</span></div></div>
+    <span id="visualTag" class="visualTag">POSTURE DEMO</span>
+  </div>
+  <div class="pose"><div id="cue" class="cue" aria-live="polite">Exhale gently</div><h2 id="poseName">Pranamasana</h2><p id="englishName">Prayer pose</p><p id="instruction"></p></div>
+  <div class="timerRow"><div class="clock" id="clock">8<span>s</span></div><div><strong id="counter">Ready to begin</strong><small id="remaining">Total 3:12</small></div></div>
+  <button class="primary" id="start" type="button">Start training</button>
+  <div class="controls"><button id="previous" type="button">‹ Previous</button><button id="reset" type="button">Restart</button><button id="next" type="button">Next ›</button></div>
+  <p id="complete" class="complete" hidden role="status"></p>
+</section>
+<section class="settings">
+ <h2>Session settings</h2>
+ <div id="yogaSettings" class="settings-grid"><label>Time per pose<select id="speed"><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option></select></label><label>12-pose sequences<select id="rounds"><option value="1">1</option><option value="2" selected>2 (both sides)</option><option value="4">4</option></select></label><label>First leg back<select id="firstLeg"><option value="Right">Right</option><option value="Left">Left</option></select></label></div>
+ <div id="breathSettings" class="settings-grid" hidden><label>Breaths per stage<select id="breaths"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label><label>Breathing pace<select id="pace"><option value="3,3">3s in / 3s out</option><option value="4,4" selected>4s in / 4s out</option><option value="3,4">3s in / 4s out</option></select></label></div>
+ <div class="toggles"><label><input id="voice" type="checkbox" checked> Voice guidance</label><label><input id="beep" type="checkbox"> Transition beep</label></div>
+ <small>Follow your own comfortable breathing rhythm. Pause for breaks.</small>
+</section>
+<section id="sequenceSection"><h2 id="sequenceTitle">Pose sequence</h2><div id="sequence" class="sequence"></div></section>
+<section class="safety"><h2>Practice safely</h2><p id="safetyText"></p><p>Stop if you feel dizzy, pain, or unusual breathlessness. These exercises are not a treatment for sleep apnea and do not replace prescribed CPAP.</p><a id="source" href="https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure" target="_blank" rel="noopener noreferrer">Yoga and blood pressure guidance ↗</a></section>
+<section><h2>Completion history</h2><div id="history"></div><small>Completed sessions are saved only on this device. Skipped sessions are not recorded as complete.</small></section>
+<footer>SnoreFit · Original simplified posture illustrations, not camera-based motion tracking.</footer>
+</main>
+<dialog id="clearance"><h2>Before you begin</h2><p id="clearanceText"></p><label class="confirm"><input id="confirm" type="checkbox"> I understand and am ready to practice within my limits.</label><div class="controls"><button id="cancel" type="button">Cancel</button><button id="accept" class="primary" type="button" disabled>Continue</button></div></dialog>
+</body></html>
