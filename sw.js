@@ -1,4 +1,4 @@
-const C='snorefit-v4';
+const C='snorefit-v5';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./training.html','./training.css','./training.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('snorefit-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
