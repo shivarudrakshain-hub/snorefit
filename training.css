@@ -35,3 +35,5 @@
 .rhythmSummary span{background:#e7f1ee;padding:10px 4px;border-radius:10px;text-align:center;font-size:12px;color:#49676a}
 .rhythmSummary strong{display:block;color:#176c62;font-size:13px;margin-top:3px}
 .stopNow{display:block;width:100%;margin-top:9px;background:#f8eee3;color:#855629;font-weight:700}
+
+.visualChoice{margin-top:12px}.devotionalVisual{background:#050505;border:1px solid #70562f;border-radius:14px;overflow:hidden;margin:5px 6px 8px;display:flex;justify-content:center;align-items:center}.devotionalVisual img{display:block;height:clamp(210px,65vw,350px);width:100%;object-fit:contain}.devotionalVisual[hidden],#bodyFrame[hidden]{display:none!important}.stage.devotionalStage:has(#breathingVisual:not([hidden])){background:#14110e}.devotionalStage .visualTag{color:#f6d38f;background:#15110ed9;border-radius:5px;padding:3px 5px}.devotionalStage .breathStrip{color:#f2dcb9}.devotionalStage .mantraDisplay{background:#2c2116;border-color:#846739;color:#ffe1a1}.devotionalStage .mantraDisplay small{color:#f1d8b0}.devotionalStage .phaseTrack span:not(.active){color:#efddc8;background:#3c3024}

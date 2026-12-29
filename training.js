@@ -120,6 +120,7 @@ async function requestWake(){try{const w=await navigator.wakeLock.request('scree
 function stop(){elapsed=time();started=null;release();stopSound()}
 function reset(){started=null;sessionStarted=false;elapsed=0;complete=false;skipped=false;lastCue='';visualIndex=-1;release();stopSound();render()}
 function toggleControls(){const locked=started!==null||(sessionStarted&&!complete);['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3','sohumDuration','sohumPace'].forEach(x=>$(x).disabled=locked)}
+function updateMeditationVisual(){const devotional=isMeditation()&&$('meditationVisual').value==='shiva';$('devotionalVisual').hidden=!devotional;$('bodyFrame').hidden=devotional;$('stageVisual').classList.toggle('devotionalStage',devotional)}
 function setMode(m){
  if(!['surya','breathing','sohum','rhythmic'].includes(m))m='surya';
  if(m===mode&&($('sequence').children.length||m==='sohum'||m==='rhythmic'))return;
@@ -127,6 +128,7 @@ function setMode(m){
  $('suryaTab').setAttribute('aria-pressed',String(m==='surya'));$('breathTab').setAttribute('aria-pressed',String(m==='breathing'));$('sohumTab').setAttribute('aria-pressed',String(m==='sohum'||m==='rhythmic'));
  const yoga=m==='surya',rhythm=m==='rhythmic',med=m==='sohum'||rhythm;$('title').textContent=yoga?'Surya Namaskar':rhythm?'Rhythmic So Hum':med?'So Hum meditation':'Three-stage pranayama';$('subtitle').textContent=yoga?'12 poses · guided motion':'Three stages · continuous breathing';
  $('yogaSettings').hidden=!yoga;$('breathSettings').hidden=yoga||med;$('breathModePicker').hidden=yoga||med;$('sohumSettings').hidden=!med||rhythm;$('rhythmicSettings').hidden=!rhythm;$('sohumModePicker').hidden=!med;$('sohumMode').value=rhythm?'rhythmic':'sohum';$('sohumModeNote').textContent=rhythm?'Advanced practice for trained adults. Three changing speeds followed by recovery.':'A relaxed mantra practice with comfortable breathing.';$('mantraDisplay').hidden=!med;$('sohumGuide').hidden=!med||rhythm;$('rhythmicGuide').hidden=!rhythm;$('sequenceSection').hidden=med;$('figure').hidden=!yoga;$('breathingVisual').hidden=yoga;
+ updateMeditationVisual();
  $('visualTag').textContent=yoga?'POSTURE DEMO':rhythm?'SO HUM · RHYTHMIC':med?'SO HUM · MEDITATION':'BREATHING GUIDE';
  $('sequenceTitle').textContent=yoga?'Pose sequence':'Three stages';
  $('safetyText').textContent=yoga?'If you have high blood pressure, heart problems or other relevant conditions, get medical clearance for this sequence, especially forward folds, downward dog and demanding poses. Do not hold your breath or force a stretch.':rhythm?'This is an advanced rapid-breathing routine for adults previously instructed by a qualified teacher. Do not use it if pregnant, recovering from surgery, or if you have heart, blood pressure, respiratory, seizure or serious mental health conditions without professional clearance. Never practice while driving, standing or in water. Stop and breathe normally if dizzy, faint, tingling, uncomfortable or breathless.':med?'Breathe softly and comfortably. Let the mantra follow your own breath, rather than trying to match an uncomfortable timer. Do not hold or force your breath. Stop if dizzy or uncomfortable.':'The four-phase guide follows a published description of three-stage Ujjayi and is for adults already trained in the practice. Avoid retention if you have high blood pressure, heart or lung disease, are pregnant or recovering from illness/surgery. Use the gentle mode instead. Never force your breath; stop immediately if uncomfortable.';
@@ -233,8 +235,9 @@ $('confirm').onchange=()=>{$('accept').disabled=!$('confirm').checked};$('cancel
 $('accept').onclick=()=>{if(!$('confirm').checked)return;approved=true;$('clearance').close();begin()};
 $('start').onclick=requestStart;$('reset').onclick=reset;$('stopNow').onclick=()=>{approved=false;reset()};
 $('previous').onclick=()=>jump(slot(time())-1);$('next').onclick=()=>jump(slot(time())+1);
-$('suryaTab').onclick=()=>{location.hash='surya';setMode('surya')};$('breathTab').onclick=()=>{location.hash='breathing';setMode('breathing')};$('sohumTab').onclick=()=>{location.hash='sohum';setMode('sohum')};$('sohumMode').onchange=()=>{const m=$('sohumMode').value;location.hash=m;setMode(m)};
-window.addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+$('suryaTab').onclick=()=>{location.hash='surya';setMode('surya')};$('breathTab').onclick=()=>{location.hash='breathing';setMode('breathing')};$('sohumTab').onclick=()=>{location.hash='sohum';setMode('sohum')};$('sohumMode').onchange=()=>{const m=$('sohumMode').value;location.hash=m;setMode(m)};$('meditationVisual').onchange=updateMeditationVisual;
+function modeFromHash(){const h=location.hash.slice(1);if(h==='sohum-shiva'){$('meditationVisual').value='shiva';setMode('sohum');updateMeditationVisual()}else setMode(h)}
+window.addEventListener('hashchange',modeFromHash);
 ['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3','sohumDuration','sohumPace'].forEach(x=>$(x).onchange=()=>{approved=false;readSettings();updateBreathSettings();reset()});
 $('voice').onchange=()=>{if(!$('voice').checked)stopSound()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started!==null){stop();render()}});
@@ -290,6 +293,6 @@ function draw(now){
  }else if(mode==='breathing'||isMeditation())drawBreathing(now);
  anim=requestAnimationFrame(draw)
 }
-readSettings();setMode(location.hash.slice(1));uiHistory();render();anim=requestAnimationFrame(draw);
+readSettings();modeFromHash();uiHistory();render();anim=requestAnimationFrame(draw);
 setInterval(render,100);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

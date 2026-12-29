@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103d40">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="shiva-icon-192.png"><link rel="icon" type="image/png" href="shiva-icon-192.png">
 <title>SnoreFit • Yoga & Breath</title><link rel="stylesheet" href="training.css">
 <script src="training.js" defer></script>
 </head>
@@ -13,14 +13,15 @@
 <div id="breathModePicker" class="modePicker" hidden>  <label class="field">Practice type<select id="breathMode"><option value="gentle" selected>Gentle breathing — no holds</option><option value="ujjayi">Three-stage Ujjayi — trained practice</option></select></label>
   <p class="modeNote" id="breathModeNote"></p>
 </div>
-<div id="sohumModePicker" class="modePicker" hidden><label class="field">So Hum practice<select id="sohumMode"><option value="sohum">Gentle mantra meditation</option><option value="rhythmic">Rhythmic So Hum — trained practice</option></select></label><p class="modeNote" id="sohumModeNote"></p></div>
+<div id="sohumModePicker" class="modePicker" hidden><label class="field">So Hum practice<select id="sohumMode"><option value="sohum">Gentle mantra meditation</option><option value="rhythmic">Rhythmic So Hum — trained practice</option></select></label><p class="modeNote" id="sohumModeNote"></p><label class="field visualChoice">Meditation visual<select id="meditationVisual"><option value="body" selected>Human breathing animation</option><option value="shiva">Shiva devotional artwork</option></select></label></div>
 <section class="player" aria-label="Workout player">
   <div class="status"><span id="position">Pose 1 of 12</span><span id="round">Sequence 1 of 2</span></div>
   <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
   <div id="stageVisual" class="stage">
     <canvas id="figure" width="720" height="500" role="img" aria-label="Animated posture illustration"></canvas>
 <div id="breathingVisual" hidden>
- <div class="bodyFrame">
+ <div id="devotionalVisual" class="devotionalVisual" hidden><img src="shiva-art.webp" alt="Lord Shiva dancing with a radiant golden halo" width="760" height="1267"></div>
+ <div class="bodyFrame" id="bodyFrame">
  <svg id="breathBody" viewBox="0 0 350 280" role="img" aria-label="Human breathing illustration showing both lungs, diaphragm and airflow">
   <defs>
    <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#edc4a6"/><stop offset="1" stop-color="#bc805f"/></linearGradient>
