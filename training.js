@@ -15,9 +15,9 @@ const poses=[
  ['Pranamasana','Prayer pose','Exhale gently','Return palms to the chest. Relax your shoulders and breathe naturally.',0]
 ];
 const stages=[
- ['Stage 1','Lower-rib awareness','Notice comfortable movement around the lower ribs and abdomen. Rest your hands on your lap or lower ribs.'],
- ['Stage 2','Middle-rib awareness','Notice the movement around the sides of your rib cage. Let your shoulders relax.'],
- ['Stage 3','Upper-chest awareness','Notice subtle movement in your upper chest without lifting the shoulders or forcing a deeper breath.']
+ ['Stage 1','Lower-rib breathing','Rest your hands on your lap. Notice your abdomen and lower ribs moving gently.','Place both hands at your waist. Keep your back upright and let the lower ribs and abdomen expand comfortably.'],
+ ['Stage 2','Middle-rib breathing','Keep your hands on your lap. Notice the movement of the rib cage without tensing your shoulders.','Bring your hands to chest level, elbows comfortably out. Notice the middle rib cage expanding without forcing it.'],
+ ['Stage 3','Upper-chest breathing','Rest your arms. Notice subtle upper-chest movement without lifting your shoulders.','Bring the hands toward the upper back, elbows pointing upward, as taught by your instructor. Do not force the shoulders or neck.']
 ];
 // Original instructional diagrams: head, shoulder, pelvis, near elbow/wrist,
 // far elbow/wrist, near/far knees and ankles. Coordinates in a 360 × 250 scene.
@@ -35,14 +35,40 @@ const P=[
 const cfg={};let mode='surya',elapsed=0,started=null,lastCue='',complete=false,skipped=false,approved=false,wake=null,audio=null,anim=null,visualIndex=-1,from=null,to=null,transitionAt=0,currentPose=null,starting=false;
 const fmt=s=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 function readSettings(){
- cfg.speed=Number($('speed').value);cfg.rounds=Number($('rounds').value);cfg.first=$('firstLeg').value;cfg.breaths=Number($('breaths').value);
+ cfg.speed=Number($('speed').value);cfg.rounds=Number($('rounds').value);cfg.first=$('firstLeg').value;
+ cfg.trained=$('breathMode').value==='ujjayi';
+ cfg.counts=$('breaths').value==='custom'?['count1','count2','count3'].map(id=>Math.max(1,Math.min(10,Math.round(Number($(id).value)||1)))):Array(3).fill(Number($('breaths').value));
+ cfg.rest=Number($('rest').value);
  [cfg.inhale,cfg.exhale]=$('pace').value.split(',').map(Number);
+ cfg.phases=cfg.trained?[{id:'in',name:'Inhale',duration:4},{id:'holdIn',name:'Hold in',duration:4},{id:'out',name:'Exhale',duration:6},{id:'holdOut',name:'Hold out',duration:2}]:[{id:'in',name:'Inhale',duration:cfg.inhale},{id:'out',name:'Exhale',duration:cfg.exhale}];
+ cfg.cycle=cfg.phases.reduce((a,p)=>a+p.duration,0);
+ cfg.stageLengths=cfg.counts.map(n=>n*cfg.cycle+cfg.rest);
+ cfg.offsets=[0,cfg.stageLengths[0],cfg.stageLengths[0]+cfg.stageLengths[1]];
 }
-function unit(){return mode==='surya'?cfg.speed:cfg.breaths*(cfg.inhale+cfg.exhale)}
+function unit(i=0){return mode==='surya'?cfg.speed:cfg.stageLengths[i]}
 function count(){return mode==='surya'?12*cfg.rounds:3}
-function total(){return count()*unit()}
+function offset(i){return mode==='surya'?i*cfg.speed:cfg.offsets[i]}
+function total(){return mode==='surya'?count()*cfg.speed:cfg.stageLengths.reduce((a,b)=>a+b,0)}
 function time(){return Math.min(total(),elapsed+(started===null?0:(performance.now()-started)/1000))}
-function slot(t){return Math.max(0,Math.min(count()-1,Math.floor(t/unit())))}
+function slot(t){return mode==='surya'?Math.max(0,Math.min(count()-1,Math.floor(t/cfg.speed))):t>=cfg.offsets[2]?2:t>=cfg.offsets[1]?1:0}
+function breathState(t){
+ const stage=slot(t),local=Math.max(0,t-offset(stage)),n=cfg.counts[stage],active=n*cfg.cycle,rest=local>=active;
+ if(rest)return {stage,n,breath:n,phase:'rest',cue:'Rest — breathe naturally',left:Math.max(0,unit(stage)-local),expand:.2,flow:0,phaseT:0};
+ const breath=Math.floor(local/cfg.cycle);let within=local%cfg.cycle;
+ for(const ph of cfg.phases){
+  if(within<ph.duration){
+   const x=within/ph.duration, eased=x*x*(3-2*x);
+   return {stage,n,breath,phase:ph.id,cue:ph.id==='in'?'Inhale gently':ph.id==='out'?'Exhale gently':ph.id==='holdIn'?'Hold after inhale':'Hold after exhale',left:ph.duration-within,expand:ph.id==='in'?eased:ph.id==='out'?1-eased:ph.id==='holdIn'?1:0,flow:ph.id==='in'?1:ph.id==='out'?-1:0,phaseT:within};
+  }within-=ph.duration;
+ }
+}
+function updateBreathSettings(){
+ $('gentlePaceLabel').hidden=cfg.trained;$('customCounts').hidden=$('breaths').value!=='custom';$('holdWarning').hidden=!cfg.trained;
+ $('breathModeNote').textContent=cfg.trained?'Documented Ujjayi sequence: inhale 4, hold 4, exhale 6, hold 2. Counts are timed as seconds. Three stages with rest.':'Relaxed, smooth nasal breathing without deliberate breath retention. Use a comfortable pace.';
+ const track=$('phaseTrack');track.replaceChildren();
+ cfg.phases.forEach(p=>{const span=document.createElement('span');span.dataset.phase=p.id;span.className=p.id.startsWith('hold')?'hold':p.id==='out'?'out':'';const strong=document.createElement('strong');strong.textContent=p.duration+'s';span.append(p.name,strong);track.append(span)});
+ if(mode==='breathing')$('subtitle').textContent=cfg.trained?'Three hand positions · four-phase Ujjayi':'Three stages · continuous breathing';
+}
 function legFor(round){return round%2===0?cfg.first:cfg.first==='Right'?'Left':'Right'}
 function position(t){const i=slot(t);return mode==='surya'?i%12:i}
 function uiHistory(){
@@ -54,7 +80,7 @@ function uiHistory(){
 function log(){
  if(skipped)return;
  try{let h=JSON.parse(localStorage.getItem('snorefit-training-history')||'[]');if(!Array.isArray(h))h=[];
- h.push(new Date().toLocaleString()+' · '+(mode==='surya'?'Surya Namaskar · '+cfg.rounds+' sequence(s)':'Three-stage breathing · '+cfg.breaths+' breaths/stage'));
+ h.push(new Date().toLocaleString()+' · '+(mode==='surya'?'Surya Namaskar · '+cfg.rounds+' sequence(s)':(cfg.trained?'Three-stage Ujjayi':'Three-stage breathing')+' · '+cfg.counts.join('/')+' breaths'));
  localStorage.setItem('snorefit-training-history',JSON.stringify(h.slice(-100)));uiHistory()}catch{}
 }
 function say(msg){
@@ -66,20 +92,21 @@ function release(){const w=wake;wake=null;w?.release().catch(()=>{})}
 async function requestWake(){try{const w=await navigator.wakeLock.request('screen');if(started!==null)wake=w;else w.release()}catch{}}
 function stop(){elapsed=time();started=null;release();stopSound()}
 function reset(){started=null;elapsed=0;complete=false;skipped=false;lastCue='';visualIndex=-1;release();stopSound();render()}
-function toggleControls(){const locked=started!==null||(elapsed>0&&!complete);['speed','rounds','firstLeg','breaths','pace'].forEach(x=>$(x).disabled=locked)}
+function toggleControls(){const locked=started!==null||(elapsed>0&&!complete);['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3'].forEach(x=>$(x).disabled=locked)}
 function setMode(m){
  if(m!=='surya'&&m!=='breathing')m='surya';
  if(m===mode&&$('sequence').children.length)return;
  stop();mode=m;approved=false;readSettings();
  $('suryaTab').setAttribute('aria-pressed',String(m==='surya'));$('breathTab').setAttribute('aria-pressed',String(m==='breathing'));
- const yoga=m==='surya';$('title').textContent=yoga?'Surya Namaskar':'Three-stage pranayama';$('subtitle').textContent=yoga?'12 poses · guided motion':'Gentle breathing companion · no holds';
- $('yogaSettings').hidden=!yoga;$('breathSettings').hidden=yoga;$('figure').hidden=!yoga;$('breathingVisual').hidden=yoga;
+ const yoga=m==='surya';$('title').textContent=yoga?'Surya Namaskar':'Three-stage pranayama';$('subtitle').textContent=yoga?'12 poses · guided motion':'Three stages · continuous breathing';
+ $('yogaSettings').hidden=!yoga;$('breathSettings').hidden=yoga;$('breathModePicker').hidden=yoga;$('figure').hidden=!yoga;$('breathingVisual').hidden=yoga;
  $('visualTag').textContent=yoga?'POSTURE DEMO':'BREATHING GUIDE';
  $('sequenceTitle').textContent=yoga?'Pose sequence':'Three stages';
- $('safetyText').textContent=yoga?'If you have high blood pressure, heart problems or other relevant conditions, get medical clearance for this sequence, especially forward folds, downward dog and demanding poses. Do not hold your breath or force a stretch.':'This is a gentle lower/middle/upper breathing-awareness timer, not the official Art of Living Three-Stage Breathing® protocol. The official Ujjayi hand positions and rhythm are taught in its SKY course. Breathe naturally, without breath retention or forceful inhaling or exhaling.';
+ $('safetyText').textContent=yoga?'If you have high blood pressure, heart problems or other relevant conditions, get medical clearance for this sequence, especially forward folds, downward dog and demanding poses. Do not hold your breath or force a stretch.':'The four-phase guide follows a published description of three-stage Ujjayi and is for adults already trained in the practice. Avoid retention if you have high blood pressure, heart or lung disease, are pregnant or recovering from illness/surgery. Use the gentle mode instead. Never force your breath; stop immediately if uncomfortable.';
  $('source').href=yoga?'https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure':'https://www.artofliving.org/us-en/three-stage-breathing';
  $('source').textContent=yoga?'Yoga and blood pressure guidance ↗':'Official Art of Living course information ↗';
- buildList();reset();
+ $('breathSources').hidden=yoga;$('practiceDetails').hidden=yoga;$('practiceDetails').textContent='For Ujjayi, sit upright comfortably (Vajrasana if appropriate or a supported chair). Breathe through the nose with a subtle, soft throat sound only if taught; do not tighten or strain. After each stage, lower hands to your lap, palms up, and breathe normally. This independent practice timer is not an official Art of Living app or a substitute for instruction.';
+ updateBreathSettings();buildList();reset();
 }
 function buildList(){
  const list=$('sequence');list.replaceChildren();
@@ -94,7 +121,7 @@ function buildList(){
 function jump(i){
  if(i<0||i>=count())return;
  const running=started!==null; if(running||elapsed>0)skipped=true;
- elapsed=i*unit();complete=false;started=running?performance.now():null;lastCue='';stopSound();render()
+ elapsed=offset(i);complete=false;started=running?performance.now():null;lastCue='';stopSound();render()
 }
 function finish(){
  started=null;elapsed=total();complete=true;release();stopSound();log();
@@ -102,7 +129,7 @@ function finish(){
 }
 function render(){
  let t=time();if(t>=total()&&started!==null){finish();t=total()}
- const i=slot(t),p=position(t),local=complete?unit():t-i*unit(),yoga=mode==='surya';
+ const i=slot(t),p=position(t),local=complete?unit(i):t-offset(i),yoga=mode==='surya';
  $('progress').value=t/total();$('position').textContent=yoga?'Pose '+(p+1)+' of 12':'Stage '+(p+1)+' of 3';
  let cue,seconds,phase=0;
  if(yoga){
@@ -114,17 +141,18 @@ function render(){
   $('figure').setAttribute('aria-label',d[0]+' — '+d[1]+' illustration');
   if(visualIndex!==p){visualIndex=p;from=currentPose||P[d[4]];to=P[d[4]];transitionAt=performance.now();if(matchMedia('(prefers-reduced-motion: reduce)').matches)from=to;}
  }else{
-  const b=stages[p],cycle=cfg.inhale+cfg.exhale,breath=Math.min(cfg.breaths-1,Math.floor(local/cycle));
-  phase=local%cycle;const inhale=phase<cfg.inhale;cue=inhale?'Inhale gently':'Exhale gently';
-  $('round').textContent='Breath '+(complete?cfg.breaths:breath+1)+' / '+cfg.breaths;
-  $('poseName').textContent=b[1];$('englishName').textContent=b[0]+' · Gentle awareness';$('instruction').textContent=b[2];
-  seconds=Math.ceil(inhale?cfg.inhale-phase:cycle-phase);
-  $('counter').textContent=complete?'All three stages finished':'Breaths done: '+(complete?cfg.breaths:Math.floor(local/cycle))+' / '+cfg.breaths;
-  const scale=complete?.55:inhale?.55+.43*phase/cfg.inhale:.98-.43*(phase-cfg.inhale)/cfg.exhale;
-  $('orb').style.transform='scale('+scale+')';$('orbLabel').textContent=complete?'Done':started!==null?inhale?'Inhale':'Exhale':t?'Paused':'Ready';
-  [...document.querySelectorAll('.zones span')].forEach((el,j)=>el.classList.toggle('focus',j===2-p));
+  const b=stages[p],state=breathState(t),resting=state.phase==='rest';
+  cue=state.cue;seconds=Math.ceil(state.left);phase=state.phaseT;
+  $('round').textContent=resting?'Rest after stage '+(p+1):'Breath '+(state.breath+1)+' / '+state.n;
+  $('poseName').textContent=resting?'Rest & recover':b[1];
+  $('englishName').textContent=b[0]+' · '+(cfg.trained?'Ujjayi':'Gentle awareness');
+  $('instruction').textContent=resting?'Return your hands to your lap, palms up. Relax and breathe naturally. Move to the next hand position only when comfortable.':b[cfg.trained?3:2];
+  $('counter').textContent=complete?'All three stages finished':'Breaths done: '+state.breath+' / '+state.n;
+  $('breathStatus').textContent=complete?'Done':started===null?(t?'Paused':'Ready'):state.phase==='rest'?'Rest':state.phase==='holdIn'||state.phase==='holdOut'?'Hold':state.phase==='in'?'Inhale':'Exhale';
+  $('breathMotionText').textContent=complete||resting?'Breathe normally':state.phase==='in'?'Lungs expand · diaphragm lowers':state.phase==='out'?'Lungs relax · diaphragm rises':state.phase==='holdIn'?'Airflow pauses · lungs expanded':'Airflow pauses · lungs relaxed';
+  [...$('phaseTrack').children].forEach(el=>el.classList.toggle('active',state.phase===el.dataset.phase&&!resting&&!complete));
  }
- $('cue').textContent=complete?'Session complete':cue;$('cue').classList.toggle('exhale',cue.startsWith('Exhale'));
+ $('cue').textContent=complete?'Session complete':cue;$('cue').classList.toggle('exhale',cue.startsWith('Exhale'));$('cue').classList.toggle('hold',cue.startsWith('Hold'));$('cue').classList.toggle('rest',cue.startsWith('Rest'));
  $('clock').replaceChildren(document.createTextNode(complete?'✓':String(Math.max(1,seconds))));if(!complete){const span=document.createElement('span');span.textContent='s';$('clock').append(span)}
  $('remaining').textContent=complete?'Finished':fmt(total()-t)+' remaining';
  $('start').textContent=complete?'Start again':started!==null?'Pause':t>0?'Resume training':'Start training';
@@ -132,7 +160,8 @@ function render(){
  $('complete').hidden=!complete;$('complete').textContent=skipped?'Session ended. Skipped poses or stages were not logged.':'Session complete. Take a moment to relax.';
  [...$('sequence').children].forEach((el,j)=>{el.classList.toggle('active',j===p);if(j===p)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')});
  toggleControls();
- const key=yoga?i+':'+cue:i+':'+Math.floor(local/(cfg.inhale+cfg.exhale))+':'+cue;
+ const bs=yoga?null:breathState(t);
+ const key=yoga?i+':'+cue:i+':'+bs.breath+':'+bs.phase;
  if(started!==null&&!complete&&key!==lastCue){const lead=yoga?(p===3||p===8?legFor(Math.floor(i/12))+' leg '+(p===3?'back':'forward')+'. ':poses[p][1]+'. '):key.split(':')[0]!==lastCue.split(':')[0]?stages[p][1]+'. ':'';say(lead+cue);lastCue=key}
 }
 async function begin(){
@@ -146,7 +175,8 @@ async function begin(){
 function requestStart(){
  if(started!==null){stop();render();return}
  if(approved){begin();return}
- $('clearanceText').textContent=mode==='surya'?'This sequence includes bending, plank, and downward dog. If you have high blood pressure, heart disease or another relevant health condition, practice only after medical clearance and with modifications as recommended. If your blood pressure is uncontrolled, do not perform the full sequence. Continue breathing; never hold your breath.':'This is a gentle practice companion rather than the official Art of Living course. Do not use breath retention, forceful breathing or an uncomfortable tempo. Ask your healthcare provider about breathing exercises if you have a medical condition.';
+ $('clearanceText').textContent=mode==='surya'?'This sequence includes bending, plank, and downward dog. If you have high blood pressure, heart disease or another relevant health condition, practice only after medical clearance and with modifications as recommended. If your blood pressure is uncontrolled, do not perform the full sequence. Continue breathing; never hold your breath.':cfg.trained?'This four-phase sequence includes breath retention after both inhaling and exhaling. Only use it if you are an adult trained in this technique and have no contraindications. Do not use it if you have high blood pressure, heart or lung disease, are pregnant, or are recovering from illness/surgery. Use gentle mode instead. Stop immediately and breathe normally if you feel dizzy, short of breath or uncomfortable.':'Breathe gently with no deliberate holds or force. Ask your healthcare provider about breathing exercises if you have a medical condition.';
+ $('confirmText').textContent=mode==='breathing'&&cfg.trained?'I am an adult trained in this practice, without contraindications, and will stop if uncomfortable.':'I understand and am ready to practice within my limits.';
  $('confirm').checked=false;$('accept').disabled=true;$('clearance').showModal()
 }
 $('confirm').onchange=()=>{$('accept').disabled=!$('confirm').checked};$('cancel').onclick=()=>$('clearance').close();
@@ -155,7 +185,7 @@ $('start').onclick=requestStart;$('reset').onclick=reset;
 $('previous').onclick=()=>jump(slot(time())-1);$('next').onclick=()=>jump(slot(time())+1);
 $('suryaTab').onclick=()=>{location.hash='surya';setMode('surya')};$('breathTab').onclick=()=>{location.hash='breathing';setMode('breathing')};
 window.addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
-['speed','rounds','firstLeg','breaths','pace'].forEach(x=>$(x).onchange=()=>{readSettings();reset()});
+['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3'].forEach(x=>$(x).onchange=()=>{approved=false;readSettings();updateBreathSettings();reset()});
 $('voice').onchange=()=>{if(!$('voice').checked)stopSound()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started!==null){stop();render()}});
 window.addEventListener('pagehide',()=>{stop();cancelAnimationFrame(anim)});
@@ -179,11 +209,35 @@ function figure(a){
  line([sh,head],12,skin);dot(...head,17,skin);ctx.fillStyle='#344e4f';ctx.beginPath();ctx.arc(head[0]+3,head[1]-3,15,Math.PI*.94,Math.PI*2.2);ctx.lineTo(head[0]+14,head[1]+5);ctx.fill();
  dot(head[0]-11,head[1]+1,1.3,'#334a4b');
 }
+function drawBreathing(now){
+ const state=breathState(time()), stage=state.stage, rest=state.phase==='rest'||complete, gentle=!cfg.trained;
+ // All lungs expand together; highlighted bands indicate awareness, not isolated ventilation.
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const amount=rest?.17+.07*Math.sin(time()*Math.PI/2):state.expand;
+ const e=complete?0:amount;
+ const sx=1+(stage===0?.055:stage===1?.09:.065)*e, sy=1+.065*e;
+ $('torsoMotion').setAttribute('transform','translate(175 160) scale('+sx+' '+(1+.018*e)+') translate(-175 -160)');
+ $('lungMotion').setAttribute('transform','translate(175 145) scale('+(1+.105*e)+' '+sy+') translate(-175 -145)');
+ $('diaphragm').setAttribute('d','M123 '+(201+3*e)+' Q175 '+(178+19*e)+' 227 '+(201+3*e));
+ $('focusBand').setAttribute('y',[153,126,92][stage]);$('focusBand').setAttribute('height',[43,30,35][stage]);$('focusBand').setAttribute('opacity',rest?.25:.82);
+ $('focusLine').setAttribute('d','M229 '+[181,144,109][stage]+'H263L272 '+[174,137,102][stage]);$('focusLabel').setAttribute('y',[174,137,102][stage]);$('focusLabel').textContent=['Lower ribs','Middle ribs','Upper chest'][stage];
+ const arms=rest||gentle?'armsLap':['armsWaist','armsChest','armsUpper'][stage];
+ ['armsLap','armsWaist','armsChest','armsUpper'].forEach(id=>{if(id===arms)$(id).removeAttribute('hidden');else $(id).setAttribute('hidden','')});
+ const flow=started!==null&&!rest&&!complete?state.flow:0;
+ $('flow').setAttribute('opacity',flow?'1':'0');$('airDots').setAttribute('opacity',flow&&!reduced?'1':'0');
+ $('airArrow').setAttribute('d',flow===-1?'M180 68Q215 88 245 55':'M245 55Q215 88 180 68');
+ $('airTip').setAttribute('d',flow===-1?'M234 57l11-2-3 11':'M190 63l-10 5 10 6');
+ $('expansionMarks').setAttribute('opacity',(.3+.5*e).toFixed(2));
+ [...$('airDots').children].forEach((c,i)=>{
+  const a=((state.phaseT*.65+i*.26)%1),u=flow===-1?a:1-a,q=1-u;
+  c.setAttribute('cx',q*q*180+2*q*u*215+u*u*245);c.setAttribute('cy',q*q*68+2*q*u*88+u*u*55);
+ });
+}
 function draw(now){
  if(mode==='surya'&&to){
   let f=Math.min(1,(now-transitionAt)/850);f=f*f*(3-2*f);
   currentPose=to.map((v,i)=>v.map((n,j)=>from[i][j]+(n-from[i][j])*f));figure(currentPose);
- }
+ }else if(mode==='breathing')drawBreathing(now);
  anim=requestAnimationFrame(draw)
 }
 readSettings();setMode(location.hash.slice(1)==='breathing'?'breathing':'surya');uiHistory();render();anim=requestAnimationFrame(draw);

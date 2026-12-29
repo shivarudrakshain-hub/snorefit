@@ -10,12 +10,71 @@
 <header><a class="back" href="./index.html">‹ SnoreFit</a><span class="eyebrow">GUIDED TRAINING</span></header>
 <nav class="tabs" aria-label="Workout"><a href="./index.html">Snoring</a><button id="suryaTab" type="button" aria-pressed="true">Surya Namaskar</button><button id="breathTab" type="button" aria-pressed="false">Pranayama</button></nav>
 <div class="heading"><h1 id="title">Surya Namaskar</h1><p id="subtitle">12 poses · guided motion</p></div>
+<div id="breathModePicker" class="modePicker" hidden>  <label class="field">Practice type<select id="breathMode"><option value="gentle" selected>Gentle breathing — no holds</option><option value="ujjayi">Three-stage Ujjayi — trained practice</option></select></label>
+  <p class="modeNote" id="breathModeNote"></p>
+</div>
 <section class="player" aria-label="Workout player">
   <div class="status"><span id="position">Pose 1 of 12</span><span id="round">Sequence 1 of 2</span></div>
   <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
   <div id="stageVisual" class="stage">
     <canvas id="figure" width="720" height="500" role="img" aria-label="Animated posture illustration"></canvas>
-    <div id="breathingVisual" hidden><div class="orb-ring"><div id="orb" class="orb"></div><div id="orbLabel">Ready</div></div><div class="zones" aria-label="Breathing focus"><span>Upper</span><span>Middle</span><span>Lower</span></div></div>
+<div id="breathingVisual" hidden>
+ <div class="bodyFrame">
+ <svg id="breathBody" viewBox="0 0 350 280" role="img" aria-label="Human breathing illustration showing both lungs, diaphragm and airflow">
+  <defs>
+   <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#edc4a6"/><stop offset="1" stop-color="#bc805f"/></linearGradient>
+   <linearGradient id="shirt" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e3f1e6"/><stop offset="1" stop-color="#b4d5c6"/></linearGradient>
+   <linearGradient id="lungFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#efb5aa"/><stop offset="1" stop-color="#d78076"/></linearGradient>
+   <linearGradient id="lungShine" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffce9b"/><stop offset="1" stop-color="#e79e70"/></linearGradient>
+   <radialGradient id="halo"><stop stop-color="#d6f0e9" stop-opacity=".8"/><stop offset="1" stop-color="#d6f0e9" stop-opacity="0"/></radialGradient>
+   <clipPath id="lungClip"><path d="M171 111 C167 98 159 91 152 96 C132 103 119 141 121 175 Q123 196 147 195 Q169 192 171 171Z M179 111 C183 98 191 91 198 96 C218 103 231 141 229 175 Q227 196 203 195 Q181 192 179 171Z"/></clipPath>
+  </defs>
+  <circle cx="175" cy="137" r="128" fill="url(#halo)"/>
+  <ellipse cx="175" cy="260" rx="103" ry="10" fill="#9cc0b1" opacity=".22"/>
+  <!-- Folded legs and raised arm position behind torso. -->
+  <path d="M156 220 Q121 210 86 228 Q66 240 87 253 Q120 265 175 249 Q230 265 263 253 Q284 240 264 228 Q229 210 194 220Z" fill="#365b63"/>
+  <path d="M93 242 Q147 224 177 249 Q128 256 104 254 M257 242 Q203 224 173 249 Q222 256 246 254" fill="none" stroke="#739599" stroke-width="2"/>
+  <g id="armsUpper" hidden fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M136 102 Q112 74 117 37 Q126 28 151 56 M214 102 Q238 74 233 37 Q224 28 199 56" stroke="#a3684f" stroke-width="19"/>
+    <path d="M136 102 Q112 74 117 37 Q126 28 151 56 M214 102 Q238 74 233 37 Q224 28 199 56" stroke="url(#skin)" stroke-width="15"/>
+    <path d="M145 54l8 8 M205 54l-8 8" stroke="#e9b79b" stroke-width="12"/>
+  </g>
+  <g id="head">
+    <path d="M158 79v16q17 13 34 0V79" fill="url(#skin)" stroke="#bb8c70" stroke-width="1"/>
+    <ellipse cx="151" cy="57" rx="6" ry="9" fill="#d5a183"/><ellipse cx="199" cy="57" rx="6" ry="9" fill="#d5a183"/>
+    <path d="M150 49 Q148 21 175 18 Q202 19 200 49 L196 70 Q192 88 175 90 Q158 88 154 70Z" fill="url(#skin)" stroke="#bc8a6d" stroke-width="1"/>
+    <path d="M150 48 Q143 27 159 18 Q172 7 191 20 Q205 29 200 48 L195 39 Q191 29 177 28 Q159 32 155 43Z" fill="#334d4b"/>
+    <path d="M159 55q6 4 12 0m8 0q6 4 12 0" fill="none" stroke="#614f49" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M175 58l-2 8 4 1M167 76q8 3 16 0" fill="none" stroke="#94644f" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g id="torsoMotion">
+    <path d="M158 91 Q147 91 126 98 Q112 103 114 123 L129 190 Q133 213 135 225 Q175 238 215 225 Q217 213 221 190 L236 123 Q238 103 224 98 Q203 91 192 91 Q175 105 158 91Z" fill="url(#shirt)" stroke="#6f998f" stroke-width="1.4"/>
+    <path d="M132 138Q175 124 218 138M129 152Q175 138 221 152M130 166Q175 152 220 166M133 180Q175 166 217 180" stroke="#6c9c92" stroke-opacity=".27" fill="none" stroke-width="1.3"/>
+    <path d="M175 110V200" stroke="#94bcb0" stroke-width="1" opacity=".5"/>
+    <g id="lungMotion">
+      <g fill="url(#lungFill)" stroke="#af655f" stroke-width="1.2"><path d="M171 111 C167 98 159 91 152 96 C132 103 119 141 121 175 Q123 196 147 195 Q169 192 171 171Z"/><path d="M179 111 C183 98 191 91 198 96 C218 103 231 141 229 175 Q227 196 203 195 Q181 192 179 171Z"/></g>
+      <g clip-path="url(#lungClip)"><rect id="focusBand" x="113" y="153" width="124" height="43" fill="url(#lungShine)" opacity=".82"/></g>
+      <path d="M175 91v29m0 0-20 13m20-13 20 13m-20 0-13 11m13-11 10 9m30-9 13 11m-13-11-10 9" fill="none" stroke="#fff3df" stroke-width="3.7" stroke-linecap="round"/>
+      <path d="M150 103Q133 119 130 145M200 103Q217 119 220 145" fill="none" stroke="#fff" opacity=".24" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path id="diaphragm" d="M123 201Q175 178 227 201" fill="none" stroke="#207d75" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="4 3"/>
+    <path d="M158 216q17 6 34 0" fill="none" stroke="#8ab5aa" stroke-width="1.3"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g id="armsLap"><path d="M122 110 Q107 148 114 193 L141 237 M228 110 Q243 148 236 193 L209 237" stroke="#aa745b" stroke-width="18"/><path d="M122 110 Q107 148 114 193 L141 237 M228 110 Q243 148 236 193 L209 237" stroke="url(#skin)" stroke-width="15"/><path d="M139 237l19 3 M211 237l-19 3" stroke="#e1aa88" stroke-width="10"/></g>
+    <g id="armsWaist" hidden><path d="M122 113 Q106 154 106 186 L140 202 M228 113 Q244 154 244 186 L210 202" stroke="#aa745b" stroke-width="18"/><path d="M122 113 Q106 154 106 186 L140 202 M228 113 Q244 154 244 186 L210 202" stroke="url(#skin)" stroke-width="15"/><path d="M136 201l17 0 M214 201l-17 0" stroke="#e1aa88" stroke-width="9"/></g>
+    <g id="armsChest" hidden><path d="M122 112 Q100 135 110 160 L143 135 M228 112 Q250 135 240 160 L207 135" stroke="#aa745b" stroke-width="18"/><path d="M122 112 Q100 135 110 160 L143 135 M228 112 Q250 135 240 160 L207 135" stroke="url(#skin)" stroke-width="15"/><path d="M139 136l17-4 M211 136l-17-4" stroke="#e1aa88" stroke-width="9"/></g>
+  </g>
+  <!-- Airflow outside nostrils; arrow points toward the nose or away as appropriate. -->
+  <g id="flow" fill="none" stroke="#198c9d" stroke-width="2.3" stroke-linecap="round"><path id="airArrow" d="M245 55Q215 88 180 68"/><path id="airTip" d="M190 63l-10 5 10 6"/></g>
+  <g id="airDots" fill="#249cac"><circle r="3"/><circle r="2.6"/><circle r="2.1"/><circle r="1.8"/></g>
+  <path d="M105 191Q93 204 105 218M245 191Q257 204 245 218" fill="none" stroke="#329f92" stroke-width="2" stroke-dasharray="3 5" opacity=".5" id="expansionMarks"/>
+  <g id="stageFocusLabels" font-size="9.5" font-weight="650" fill="#416761"><path id="focusLine" d="M229 180H264L275 174" stroke="#6aa49a" stroke-width="1.4" fill="none"/><text id="focusLabel" x="278" y="174">Lower ribs</text></g>
+ </svg>
+ </div>
+ <div class="breathStrip"><span id="breathStatus">Ready</span><span id="breathMotionText">Diaphragm relaxes</span></div>
+ <div class="phaseTrack" id="phaseTrack" aria-label="Breath cycle"></div>
+</div>
     <span id="visualTag" class="visualTag">POSTURE DEMO</span>
   </div>
   <div class="pose"><div id="cue" class="cue" aria-live="polite">Exhale gently</div><h2 id="poseName">Pranamasana</h2><p id="englishName">Prayer pose</p><p id="instruction"></p></div>
@@ -27,14 +86,22 @@
 <section class="settings">
  <h2>Session settings</h2>
  <div id="yogaSettings" class="settings-grid"><label>Time per pose<select id="speed"><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option></select></label><label>12-pose sequences<select id="rounds"><option value="1">1</option><option value="2" selected>2 (both sides)</option><option value="4">4</option></select></label><label>First leg back<select id="firstLeg"><option value="Right">Right</option><option value="Left">Left</option></select></label></div>
- <div id="breathSettings" class="settings-grid" hidden><label>Breaths per stage<select id="breaths"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label><label>Breathing pace<select id="pace"><option value="3,3">3s in / 3s out</option><option value="4,4" selected>4s in / 4s out</option><option value="3,4">3s in / 4s out</option></select></label></div>
+ <div id="breathSettings" hidden>
+  <div class="settings-grid">
+    <label>Breaths per stage<select id="breaths"><option value="4">4</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="custom">Custom by stage</option></select></label>
+    <label>Rest after each stage<select id="rest"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option></select></label>
+    <label id="gentlePaceLabel">Breathing pace<select id="pace"><option value="3,3">3s in / 3s out</option><option value="4,4" selected>4s in / 4s out</option><option value="3,4">3s in / 4s out</option><option value="4,6">4s in / 6s out</option></select></label>
+  </div>
+  <div id="customCounts" class="countGrid" hidden><label>Stage 1<input id="count1" type="number" min="1" max="10" value="8"></label><label>Stage 2<input id="count2" type="number" min="1" max="10" value="8"></label><label>Stage 3<input id="count3" type="number" min="1" max="10" value="6"></label></div>
+  <div id="holdWarning" class="holdWarning" hidden>For adults already trained in this technique, without contraindications. Avoid breath retention with high blood pressure, cardiovascular or respiratory disease, pregnancy, or recent illness/surgery; select no-hold mode instead. Do not strain or struggle for breath.</div>
+ </div>
  <div class="toggles"><label><input id="voice" type="checkbox" checked> Voice guidance</label><label><input id="beep" type="checkbox"> Transition beep</label></div>
  <small>Follow your own comfortable breathing rhythm. Pause for breaks.</small>
 </section>
 <section id="sequenceSection"><h2 id="sequenceTitle">Pose sequence</h2><div id="sequence" class="sequence"></div></section>
-<section class="safety"><h2>Practice safely</h2><p id="safetyText"></p><p>Stop if you feel dizzy, pain, or unusual breathlessness. These exercises are not a treatment for sleep apnea and do not replace prescribed CPAP.</p><a id="source" href="https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure" target="_blank" rel="noopener noreferrer">Yoga and blood pressure guidance ↗</a></section>
+<section class="safety"><h2>Practice safely</h2><p id="safetyText"></p><p id="practiceDetails" hidden></p><p>Stop if you feel dizzy, pain, or unusual breathlessness. These exercises are not a treatment for sleep apnea and do not replace prescribed CPAP.</p><a id="source" href="https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure" target="_blank" rel="noopener noreferrer">Yoga and blood pressure guidance ↗</a><span id="breathSources" hidden><br><a href="https://www.degruyterbrill.com/de/document/doi/10.1515/jcim-2020-0172/html" target="_blank" rel="noopener noreferrer">Published three-stage Ujjayi protocol ↗</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10989416/" target="_blank" rel="noopener noreferrer">Breath retention and blood pressure precautions ↗</a></span></section>
 <section><h2>Completion history</h2><div id="history"></div><small>Completed sessions are saved only on this device. Skipped sessions are not recorded as complete.</small></section>
 <footer>SnoreFit · Original simplified posture illustrations, not camera-based motion tracking.</footer>
 </main>
-<dialog id="clearance"><h2>Before you begin</h2><p id="clearanceText"></p><label class="confirm"><input id="confirm" type="checkbox"> I understand and am ready to practice within my limits.</label><div class="controls"><button id="cancel" type="button">Cancel</button><button id="accept" class="primary" type="button" disabled>Continue</button></div></dialog>
+<dialog id="clearance"><h2>Before you begin</h2><p id="clearanceText"></p><label class="confirm"><input id="confirm" type="checkbox"> <span id="confirmText">I understand and am ready to practice within my limits.</span></label><div class="controls"><button id="cancel" type="button">Cancel</button><button id="accept" class="primary" type="button" disabled>Continue</button></div></dialog>
 </body></html>
