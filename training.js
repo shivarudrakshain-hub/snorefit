@@ -32,7 +32,7 @@ const P=[
  [[107,173],[132,150],[191,91],[107,181],[81,221],[120,185],[96,221],[239,148],[278,221],[226,153],[263,221]],
  [[124,125],[132,151],[187,187],[134,184],[126,221],[114,184],[111,221],[243,220],[302,221],[126,185],[145,221]]
 ];
-const cfg={};let mode='surya',elapsed=0,started=null,lastCue='',complete=false,skipped=false,approved=false,wake=null,audio=null,anim=null,visualIndex=-1,from=null,to=null,transitionAt=0,currentPose=null,starting=false;
+const cfg={};let mode='surya',elapsed=0,started=null,lastCue='',complete=false,skipped=false,approved=false,wake=null,audio=null,anim=null,visualIndex=-1,from=null,to=null,transitionAt=0,currentPose=null,starting=false,sessionStarted=false;
 const fmt=s=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
 function readSettings(){
  cfg.speed=Number($('speed').value);cfg.rounds=Number($('rounds').value);cfg.first=$('firstLeg').value;
@@ -91,8 +91,8 @@ function stopSound(){window.speechSynthesis?.cancel()}
 function release(){const w=wake;wake=null;w?.release().catch(()=>{})}
 async function requestWake(){try{const w=await navigator.wakeLock.request('screen');if(started!==null)wake=w;else w.release()}catch{}}
 function stop(){elapsed=time();started=null;release();stopSound()}
-function reset(){started=null;elapsed=0;complete=false;skipped=false;lastCue='';visualIndex=-1;release();stopSound();render()}
-function toggleControls(){const locked=started!==null||(elapsed>0&&!complete);['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3'].forEach(x=>$(x).disabled=locked)}
+function reset(){started=null;sessionStarted=false;elapsed=0;complete=false;skipped=false;lastCue='';visualIndex=-1;release();stopSound();render()}
+function toggleControls(){const locked=started!==null||(sessionStarted&&!complete);['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3'].forEach(x=>$(x).disabled=locked)}
 function setMode(m){
  if(m!=='surya'&&m!=='breathing')m='surya';
  if(m===mode&&$('sequence').children.length)return;
@@ -170,7 +170,7 @@ async function begin(){
  // Previewing later steps does not count as a full workout.
  if(elapsed>0&&!lastCue)skipped=true;
  try{if($('beep').checked){audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}}catch{}
- started=performance.now();lastCue='';starting=false;render();requestWake();
+ started=performance.now();sessionStarted=true;lastCue='';starting=false;render();requestWake();
 }
 function requestStart(){
  if(started!==null){stop();render();return}

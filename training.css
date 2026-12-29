@@ -18,3 +18,8 @@
 .cue.hold{background:#f4ead6;color:#72551f}.cue.rest{background:#dbe8f1;color:#355d85}
 @media(prefers-reduced-motion:reduce){#airDots{display:none}}
 .modePicker{background:white;border-radius:14px;padding:10px 13px;margin-bottom:12px}.modePicker .field{margin:0}.modePicker .modeNote{margin:7px 0 0}.modePicker select{background:#e4f0ec;font-weight:650}
+#breathingVisual{place-items:normal}
+.breathStrip{width:100%}
+.phaseTrack{width:calc(100% - 8px)}
+.phaseTrack span{min-width:0;white-space:nowrap}
+@media(max-width:350px){.phaseTrack span{font-size:10px}}
