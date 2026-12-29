@@ -30,3 +30,8 @@
 .meditationSteps{padding-left:21px;margin-bottom:0;font-size:14px;line-height:1.5}.meditationSteps li{padding:4px 0;cursor:default}
 .clock.wideClock{font-size:20px}
 @media(max-width:350px){.tabs a,.tabs button{font-size:10px}}
+
+.rhythmSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0 8px}
+.rhythmSummary span{background:#e7f1ee;padding:10px 4px;border-radius:10px;text-align:center;font-size:12px;color:#49676a}
+.rhythmSummary strong{display:block;color:#176c62;font-size:13px;margin-top:3px}
+.stopNow{display:block;width:100%;margin-top:9px;background:#f8eee3;color:#855629;font-weight:700}
