@@ -33,12 +33,23 @@ const P=[
  [[124,125],[132,151],[187,187],[134,184],[126,221],[114,184],[111,221],[243,220],[302,221],[126,185],[145,221]]
 ];
 const cfg={};let mode='surya',elapsed=0,started=null,lastCue='',complete=false,skipped=false,approved=false,wake=null,audio=null,anim=null,visualIndex=-1,from=null,to=null,transitionAt=0,currentPose=null,starting=false,sessionStarted=false;
-const rhythmicPlan=[];
+const standardRhythmicPlan=[];
 for(let round=1;round<=3;round++){
- rhythmicPlan.push({name:'Slow',n:20,bpm:20,round},{name:'Medium',n:40,bpm:40,round},{name:'Fast / very fast',n:40,bpm:60,round});
+ standardRhythmicPlan.push({name:'Slow',n:20,bpm:20,round},{name:'Medium',n:40,bpm:40,round},{name:'Fast / very fast',n:40,bpm:60,round});
 }
-rhythmicPlan.push({name:'Recovery',rest:60,round:3},{name:'Slow recovery breaths',n:5,bpm:10,round:3},{name:'Quiet meditation',rest:120,round:3});
-let rhythmicTotal=0;for(const step of rhythmicPlan){step.start=rhythmicTotal;step.duration=step.rest??step.n*60/step.bpm;rhythmicTotal+=step.duration}
+standardRhythmicPlan.push({name:'Recovery',rest:60,round:3},{name:'Slow recovery breaths',n:5,bpm:10,round:3},{name:'Quiet meditation',rest:120,round:3});
+let standardTotal=0;for(const step of standardRhythmicPlan){step.start=standardTotal;step.duration=step.rest??step.n*60/step.bpm;standardTotal+=step.duration}
+// Approximate cue peaks from the supplied 26.56-second recording, aligned to the
+// first audible cue. These are chant timings, not measured breathing timings.
+const previewGroups=[
+ {name:'Slow',bpm:25,pairs:[[.79,2.15],[3.29,4.37],[5.60,6.76],[7.93,8.93],[10.30,11.40],[12.60,13.61]]},
+ {name:'Medium',bpm:33,pairs:[[14.73,15.63],[16.53,17.36],[18.41,19.32],[20.20,21.03]]},
+ {name:'Very fast',bpm:64,pairs:[[22.00,22.23],[22.91,23.15],[23.85,24.13],[24.80,25.00]]}
+];
+const firstCue=previewGroups[0].pairs[0][0],previewEnd=26.56-firstCue;
+const previewPlan=previewGroups.map((g,i)=>({...g,n:g.pairs.length,round:1,start:g.pairs[0][0]-firstCue,duration:(previewGroups[i+1]?.pairs[0][0]??25.4)-g.pairs[0][0]}));
+previewPlan.push({name:'Quiet rest',start:25.4-firstCue,duration:26.56-25.4,rest:26.56-25.4,round:1});
+let rhythmPreview=false,rhythmicPlan=standardRhythmicPlan,rhythmicTotal=standardTotal;
 function isMeditation(){return mode==='sohum'||mode==='rhythmic'}
 function rhythmSlot(t){return rhythmicPlan.reduce((n,step,i)=>t>=step.start?i:n,0)}
 const fmt=s=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
@@ -65,6 +76,12 @@ function breathState(t){
  if(mode==='rhythmic'){
   const stage=rhythmSlot(t),step=rhythmicPlan[stage],local=t-step.start,left=Math.max(0,step.duration-local);
   if(step.rest)return {stage:0,rhythmStage:stage,step,n:0,breath:0,phase:'rest',cue:'Rest — breathe naturally',left,expand:.2,flow:0,phaseT:0};
+  if(rhythmPreview){
+   const real=t+firstCue,breath=step.pairs.reduce((n,p,i)=>real>=p[0]?i:n,0),pair=step.pairs[breath];
+   const inhale=real<pair[1],phaseStart=inhale?pair[0]:pair[1],phaseEnd=inhale?pair[1]:(step.pairs[breath+1]?.[0]??(step.start+step.duration+firstCue)),phaseT=Math.max(0,real-phaseStart);
+   const x=Math.min(1,phaseT/Math.max(.01,phaseEnd-phaseStart)),eased=x*x*(3-2*x);
+   return {stage:0,rhythmStage:stage,step,n:step.n,breath,phase:inhale?'in':'out',cue:inhale?'So · observe':'Hum · observe',left,expand:(inhale?eased:1-eased)*(step.bpm>=40?.55:1),flow:0,phaseT};
+  }
   const cycle=60/step.bpm,half=cycle/2,breath=Math.min(step.n,Math.floor(local/cycle)),within=local%cycle,inhale=within<half,phaseT=inhale?within:within-half,x=phaseT/half,eased=x*x*(3-2*x);
   return {stage:0,rhythmStage:stage,step,n:step.n,breath,phase:inhale?'in':'out',cue:inhale?'Inhale · So':'Exhale · Hum',left,expand:(inhale?eased:1-eased)*(step.bpm>=40?.55:1),flow:inhale?1:-1,phaseT};
  }
@@ -87,9 +104,9 @@ function updateBreathSettings(){
  $('gentlePaceLabel').hidden=cfg.trained;$('customCounts').hidden=$('breaths').value!=='custom';$('holdWarning').hidden=!cfg.trained;
  $('breathModeNote').textContent=cfg.trained?'Documented Ujjayi sequence: inhale 4, hold 4, exhale 6, hold 2. Counts are timed as seconds. Three stages with rest.':'Relaxed, smooth nasal breathing without deliberate breath retention. Use a comfortable pace.';
  const track=$('phaseTrack');track.replaceChildren();
- const phases=mode==='rhythmic'?[{id:'in',name:'So · Inhale',duration:null},{id:'out',name:'Hum · Exhale',duration:null}]:mode==='sohum'?(cfg.medNatural?[{id:'natural',name:'So Hum',duration:null}]:[{id:'in',name:'So · Inhale',duration:cfg.medIn},{id:'out',name:'Hum · Exhale',duration:cfg.medOut}]):cfg.phases;
+ const phases=mode==='rhythmic'?[{id:'in',name:rhythmPreview?'So':'So · Inhale',duration:null},{id:'out',name:rhythmPreview?'Hum':'Hum · Exhale',duration:null}]:mode==='sohum'?(cfg.medNatural?[{id:'natural',name:'So Hum',duration:null}]:[{id:'in',name:'So · Inhale',duration:cfg.medIn},{id:'out',name:'Hum · Exhale',duration:cfg.medOut}]):cfg.phases;
  phases.forEach(p=>{const span=document.createElement('span');span.dataset.phase=p.id;span.className=p.id.startsWith('hold')?'hold':p.id==='out'?'out':'';const strong=document.createElement('strong');strong.textContent=p.duration===null?(mode==='rhythmic'?'Rhythmic': 'Your own pace'):p.duration+'s';span.append(p.name,strong);track.append(span)});
- if(mode==='rhythmic')$('subtitle').textContent='Slow · medium · fast · recovery';
+ if(mode==='rhythmic')$('subtitle').textContent=rhythmPreview?'Recording rhythm preview · observe, breathe normally':'Slow · medium · fast · recovery';
  if(mode==='sohum')$('subtitle').textContent='Mantra meditation · comfortable breathing';
  if(mode==='breathing')$('subtitle').textContent=cfg.trained?'Three hand positions · four-phase Ujjayi':'Three stages · continuous breathing';
 }
@@ -102,7 +119,7 @@ function uiHistory(){
  data.slice(-10).reverse().forEach(x=>{const d=document.createElement('div');d.textContent=x;h.append(d)})
 }
 function log(){
- if(skipped)return;
+ if(skipped||mode==='rhythmic'&&rhythmPreview)return;
  try{let h=JSON.parse(localStorage.getItem('snorefit-training-history')||'[]');if(!Array.isArray(h))h=[];
  h.push(new Date().toLocaleString()+' · '+(mode==='surya'?'Surya Namaskar · '+cfg.rounds+' sequence(s)':mode==='rhythmic'?'Rhythmic So Hum · 3 rounds':mode==='sohum'?'So Hum meditation · '+cfg.medDuration/60+' min':(cfg.trained?'Three-stage Ujjayi':'Three-stage breathing')+' · '+cfg.counts.join('/')+' breaths'));
  localStorage.setItem('snorefit-training-history',JSON.stringify(h.slice(-100)));uiHistory()}catch{}
@@ -122,16 +139,17 @@ function reset(){started=null;sessionStarted=false;elapsed=0;complete=false;skip
 function toggleControls(){const locked=started!==null||(sessionStarted&&!complete);['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3','sohumDuration','sohumPace'].forEach(x=>$(x).disabled=locked)}
 function updateMeditationVisual(){const devotional=isMeditation()&&$('meditationVisual').value==='shiva';$('devotionalVisual').hidden=!devotional;$('bodyFrame').hidden=devotional;$('stageVisual').classList.toggle('devotionalStage',devotional)}
 function setMode(m){
+ const preview=m==='rhythmic-preview';if(preview)m='rhythmic';
  if(!['surya','breathing','sohum','rhythmic'].includes(m))m='surya';
- if(m===mode&&($('sequence').children.length||m==='sohum'||m==='rhythmic'))return;
- stop();mode=m;approved=false;readSettings();
+ if(m===mode&&preview===rhythmPreview&&($('sequence').children.length||m==='sohum'||m==='rhythmic'))return;
+ stop();mode=m;rhythmPreview=preview;rhythmicPlan=preview?previewPlan:standardRhythmicPlan;rhythmicTotal=preview?previewEnd:standardTotal;approved=false;readSettings();
  $('suryaTab').setAttribute('aria-pressed',String(m==='surya'));$('breathTab').setAttribute('aria-pressed',String(m==='breathing'));$('sohumTab').setAttribute('aria-pressed',String(m==='sohum'||m==='rhythmic'));
- const yoga=m==='surya',rhythm=m==='rhythmic',med=m==='sohum'||rhythm;$('title').textContent=yoga?'Surya Namaskar':rhythm?'Rhythmic So Hum':med?'So Hum meditation':'Three-stage pranayama';$('subtitle').textContent=yoga?'12 poses · guided motion':'Three stages · continuous breathing';
- $('yogaSettings').hidden=!yoga;$('breathSettings').hidden=yoga||med;$('breathModePicker').hidden=yoga||med;$('sohumSettings').hidden=!med||rhythm;$('rhythmicSettings').hidden=!rhythm;$('sohumModePicker').hidden=!med;$('sohumMode').value=rhythm?'rhythmic':'sohum';$('sohumModeNote').textContent=rhythm?'Advanced practice for trained adults. Three changing speeds followed by recovery.':'A relaxed mantra practice with comfortable breathing.';$('mantraDisplay').hidden=!med;$('sohumGuide').hidden=!med||rhythm;$('rhythmicGuide').hidden=!rhythm;$('sequenceSection').hidden=med;$('figure').hidden=!yoga;$('breathingVisual').hidden=yoga;
+ const yoga=m==='surya',rhythm=m==='rhythmic',med=m==='sohum'||rhythm;$('title').textContent=yoga?'Surya Namaskar':rhythm?(preview?'So Hum rhythm preview':'Rhythmic So Hum'):med?'So Hum meditation':'Three-stage pranayama';$('subtitle').textContent=yoga?'12 poses · guided motion':'Three stages · continuous breathing';
+ $('yogaSettings').hidden=!yoga;$('breathSettings').hidden=yoga||med;$('breathModePicker').hidden=yoga||med;$('sohumSettings').hidden=!med||rhythm;$('rhythmicSettings').hidden=!rhythm||preview;$('previewSettings').hidden=!preview;$('sohumModePicker').hidden=!med;$('sohumMode').value=preview?'rhythmic-preview':rhythm?'rhythmic':'sohum';$('sohumModeNote').textContent=preview?'A short chanting rhythm demonstration. Observe the cues and breathe normally.':rhythm?'Advanced practice for trained adults. Three changing speeds followed by recovery.':'A relaxed mantra practice with comfortable breathing.';$('mantraDisplay').hidden=!med;$('sohumGuide').hidden=!med||rhythm;$('rhythmicGuide').hidden=!rhythm||preview;$('sequenceSection').hidden=med;$('figure').hidden=!yoga;$('breathingVisual').hidden=yoga;
  updateMeditationVisual();
- $('visualTag').textContent=yoga?'POSTURE DEMO':rhythm?'SO HUM · RHYTHMIC':med?'SO HUM · MEDITATION':'BREATHING GUIDE';
+ $('visualTag').textContent=yoga?'POSTURE DEMO':rhythm?(preview?'SO HUM · RHYTHM PREVIEW':'SO HUM · RHYTHMIC'):med?'SO HUM · MEDITATION':'BREATHING GUIDE';
  $('sequenceTitle').textContent=yoga?'Pose sequence':'Three stages';
- $('safetyText').textContent=yoga?'If you have high blood pressure, heart problems or other relevant conditions, get medical clearance for this sequence, especially forward folds, downward dog and demanding poses. Do not hold your breath or force a stretch.':rhythm?'This is an advanced rapid-breathing routine for adults previously instructed by a qualified teacher. Do not use it if pregnant, recovering from surgery, or if you have heart, blood pressure, respiratory, seizure or serious mental health conditions without professional clearance. Never practice while driving, standing or in water. Stop and breathe normally if dizzy, faint, tingling, uncomfortable or breathless.':med?'Breathe softly and comfortably. Let the mantra follow your own breath, rather than trying to match an uncomfortable timer. Do not hold or force your breath. Stop if dizzy or uncomfortable.':'The four-phase guide follows a published description of three-stage Ujjayi and is for adults already trained in the practice. Avoid retention if you have high blood pressure, heart or lung disease, are pregnant or recovering from illness/surgery. Use the gentle mode instead. Never force your breath; stop immediately if uncomfortable.';
+ $('safetyText').textContent=yoga?'If you have high blood pressure, heart problems or other relevant conditions, get medical clearance for this sequence, especially forward folds, downward dog and demanding poses. Do not hold your breath or force a stretch.':preview?'This is a chant timing demonstration, not a breathing exercise. Breathe normally and do not try to match the rapid cues.':rhythm?'This is an advanced rapid-breathing routine for adults previously instructed by a qualified teacher. Do not use it if pregnant, recovering from surgery, or if you have heart, blood pressure, respiratory, seizure or serious mental health conditions without professional clearance. Never practice while driving, standing or in water. Stop and breathe normally if dizzy, faint, tingling, uncomfortable or breathless.':med?'Breathe softly and comfortably. Let the mantra follow your own breath, rather than trying to match an uncomfortable timer. Do not hold or force your breath. Stop if dizzy or uncomfortable.':'The four-phase guide follows a published description of three-stage Ujjayi and is for adults already trained in the practice. Avoid retention if you have high blood pressure, heart or lung disease, are pregnant or recovering from illness/surgery. Use the gentle mode instead. Never force your breath; stop immediately if uncomfortable.';
  $('source').hidden=!yoga;
  $('breathSources').hidden=yoga||med;$('practiceDetails').hidden=yoga||med;$('practiceDetails').textContent='For Ujjayi, sit upright comfortably (Vajrasana if appropriate or a supported chair). Breathe through the nose with a subtle, soft throat sound only if taught; do not tighten or strain. After each stage, lower hands to your lap, palms up, and breathe normally. This independent practice timer is not a substitute for qualified instruction.';
  updateBreathSettings();buildList();reset();
@@ -158,7 +176,7 @@ function finish(){
 function render(){
  let t=time();if(t>=total()&&started!==null){finish();t=total()}
  const i=slot(t),p=position(t),local=complete?unit(i):t-offset(i),yoga=mode==='surya',rhythm=mode==='rhythmic',med=isMeditation();
- $('progress').value=t/total();$('position').textContent=yoga?'Pose '+(p+1)+' of 12':rhythm?'Rhythmic session':med?'Meditation':'Stage '+(p+1)+' of 3';
+ $('progress').value=t/total();$('position').textContent=yoga?'Pose '+(p+1)+' of 12':rhythm?(rhythmPreview?'Chant rhythm preview':'Rhythmic session'):med?'Meditation':'Stage '+(p+1)+' of 3';
  let cue,seconds,phase=0;
  if(yoga){
   const round=Math.floor(i/12),d=poses[p],leg=legFor(round);
@@ -171,14 +189,14 @@ function render(){
  }else if(rhythm){
   const state=breathState(t),step=state.step,resting=state.phase==='rest',inhale=state.phase==='in';
   cue=state.cue;seconds=Math.ceil(state.left);
-  $('round').textContent=state.rhythmStage<9?'Round '+step.round+' / 3':'Recovery';
-  $('poseName').textContent=step.name;$('englishName').textContent=resting?'Relax and breathe naturally':step.bpm+' breaths/min · reference pace';
-  $('instruction').textContent=resting?'Relax, let your breath return to its normal rhythm, and take a quiet moment.':'Follow your instructor-taught rhythm; never force or strain to match the guide.';
-  $('counter').textContent=complete?'Session finished':resting?'Resting':state.breath+' / '+step.n+' breaths';
-  $('breathStatus').textContent=complete?'Done':started===null?(t?'Paused':'Ready'):resting?'Rest':inhale?'Inhale':'Exhale';
-  $('breathMotionText').textContent=resting?'Natural breathing':inhale?'Lungs expand':'Lungs relax';
+  $('round').textContent=rhythmPreview?(resting?'Quiet rest':'Speed '+(state.rhythmStage+1)+' / 3'):state.rhythmStage<9?'Round '+step.round+' / 3':'Recovery';
+  $('poseName').textContent=step.name;$('englishName').textContent=resting?'Relax and breathe naturally':step.bpm+(rhythmPreview?' chant cycles/min · approximate':' breaths/min · reference pace');
+  $('instruction').textContent=rhythmPreview?'Observe the chant timing. Keep breathing at your own normal pace; do not copy the rapid pattern.':resting?'Relax, let your breath return to its normal rhythm, and take a quiet moment.':'Follow your instructor-taught rhythm; never force or strain to match the guide.';
+  $('counter').textContent=complete?'Session finished':resting?'Resting':state.breath+' / '+step.n+(rhythmPreview?' chant cycles':' breaths');
+  $('breathStatus').textContent=complete?'Done':started===null?(t?'Paused':'Ready'):resting?'Rest':rhythmPreview?(inhale?'So':'Hum'):inhale?'Inhale':'Exhale';
+  $('breathMotionText').textContent=rhythmPreview?'Illustration only · breathe normally':resting?'Natural breathing':inhale?'Lungs expand':'Lungs relax';
   $('mantraWord').textContent=complete||resting?'SO HUM':inhale?'SO':'HUM';
-  $('mantraPrompt').textContent=complete?'Rest in stillness':resting?'Natural breathing':inhale?'Inhale':'Exhale';
+  $('mantraPrompt').textContent=complete?'Rest in stillness':resting?'Natural breathing':rhythmPreview?'Chant cue · observe':inhale?'Inhale':'Exhale';
   [...$('phaseTrack').children].forEach(el=>el.classList.toggle('active',state.phase===el.dataset.phase&&!complete));
  }else if(med){
   const state=breathState(t),natural=state.phase==='natural',inhale=state.phase==='in';
@@ -214,7 +232,7 @@ function render(){
  toggleControls();
  const bs=yoga?null:breathState(t);
  const key=yoga?i+':'+cue:i+':'+bs.breath+':'+bs.phase;
- if(started!==null&&!complete&&key!==lastCue){if(rhythm){if(key.split(':')[0]!==lastCue.split(':')[0])speak(bs.step.name+(bs.phase==='rest'?'. Breathe naturally.':'. So on the inhale, Hum on the exhale.'));if(bs.phase!=='rest')tone(bs.phase==='in'?650:420);lastCue=key;return}if(med){say(cfg.medNatural?'Breathe naturally. Silently repeat So as you breathe in, Hum as you breathe out.':bs.phase==='in'?'So':'Hum');lastCue=key;return}const lead=yoga?(p===3||p===8?legFor(Math.floor(i/12))+' leg '+(p===3?'back':'forward')+'. ':poses[p][1]+'. '):key.split(':')[0]!==lastCue.split(':')[0]?stages[p][1]+'. ':'';say(lead+cue);lastCue=key}
+ if(started!==null&&!complete&&key!==lastCue){if(rhythm){if(rhythmPreview){if(bs.phase!=='rest'){if(bs.step.bpm<40)speak(bs.phase==='in'?'So':'Hum');tone(bs.phase==='in'?650:420)}else stopSound();lastCue=key;return}if(key.split(':')[0]!==lastCue.split(':')[0])speak(bs.step.name+(bs.phase==='rest'?'. Breathe naturally.':'. So on the inhale, Hum on the exhale.'));if(bs.phase!=='rest')tone(bs.phase==='in'?650:420);lastCue=key;return}if(med){say(cfg.medNatural?'Breathe naturally. Silently repeat So as you breathe in, Hum as you breathe out.':bs.phase==='in'?'So':'Hum');lastCue=key;return}const lead=yoga?(p===3||p===8?legFor(Math.floor(i/12))+' leg '+(p===3?'back':'forward')+'. ':poses[p][1]+'. '):key.split(':')[0]!==lastCue.split(':')[0]?stages[p][1]+'. ':'';say(lead+cue);lastCue=key}
 }
 async function begin(){
  if(starting||started!==null)return;starting=true;
@@ -226,7 +244,7 @@ async function begin(){
 }
 function requestStart(){
  if(started!==null){stop();render();return}
- if(approved){begin();return}
+ if(approved||mode==='rhythmic'&&rhythmPreview){begin();return}
  $('clearanceText').textContent=mode==='surya'?'This sequence includes bending, plank, and downward dog. If you have high blood pressure, heart disease or another relevant health condition, practice only after medical clearance and with modifications as recommended. If your blood pressure is uncontrolled, do not perform the full sequence. Continue breathing; never hold your breath.':cfg.trained?'This four-phase sequence includes breath retention after both inhaling and exhaling. Only use it if you are an adult trained in this technique and have no contraindications. Do not use it if you have high blood pressure, heart or lung disease, are pregnant, or are recovering from illness/surgery. Use gentle mode instead. Stop immediately and breathe normally if you feel dizzy, short of breath or uncomfortable.':mode==='rhythmic'?'This advanced routine includes very rapid breathing. Only adults previously trained by a qualified instructor should use it, with appropriate medical clearance and no contraindications. Avoid rapid breathwork during pregnancy, recovery from surgery, or with heart, blood pressure, respiratory, neurological or serious mental health concerns unless specifically cleared. Sit safely. Stop immediately and return to normal breathing if uncomfortable. This is a reference timer, not instruction in the official technique.':mode==='sohum'?'Sit comfortably and breathe naturally. Silently repeat the mantra in your own mind; do not hold or force the breath. Switch to own natural rhythm if the visual guide feels uncomfortable.':'Breathe gently with no deliberate holds or force. Ask your healthcare provider about breathing exercises if you have a medical condition.';
  $('confirmText').textContent=mode==='rhythmic'?'I am an adult already trained in this practice, have appropriate clearance, and will stop if uncomfortable.':mode==='breathing'&&cfg.trained?'I am an adult trained in this practice, without contraindications, and will stop if uncomfortable.':'I understand and am ready to practice within my limits.';
  $('confirm').checked=false;$('accept').disabled=true;$('clearance').showModal()
@@ -236,7 +254,7 @@ $('accept').onclick=()=>{if(!$('confirm').checked)return;approved=true;$('cleara
 $('start').onclick=requestStart;$('reset').onclick=reset;$('stopNow').onclick=()=>{approved=false;reset()};
 $('previous').onclick=()=>jump(slot(time())-1);$('next').onclick=()=>jump(slot(time())+1);
 $('suryaTab').onclick=()=>{location.hash='surya';setMode('surya')};$('breathTab').onclick=()=>{location.hash='breathing';setMode('breathing')};$('sohumTab').onclick=()=>{location.hash='sohum';setMode('sohum')};$('sohumMode').onchange=()=>{const m=$('sohumMode').value;location.hash=m;setMode(m)};$('meditationVisual').onchange=updateMeditationVisual;
-function modeFromHash(){const h=location.hash.slice(1);if(h==='sohum-shiva'){$('meditationVisual').value='shiva';setMode('sohum');updateMeditationVisual()}else setMode(h)}
+function modeFromHash(){const h=location.hash.slice(1);if(h==='rhythmic-preview')setMode(h);else if(h==='sohum-shiva'){$('meditationVisual').value='shiva';setMode('sohum');updateMeditationVisual()}else setMode(h)}
 window.addEventListener('hashchange',modeFromHash);
 ['speed','rounds','firstLeg','breaths','pace','breathMode','rest','count1','count2','count3','sohumDuration','sohumPace'].forEach(x=>$(x).onchange=()=>{approved=false;readSettings();updateBreathSettings();reset()});
 $('voice').onchange=()=>{if(!$('voice').checked)stopSound()};
