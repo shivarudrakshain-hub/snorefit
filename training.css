@@ -23,17 +23,3 @@
 .phaseTrack{width:calc(100% - 8px)}
 .phaseTrack span{min-width:0;white-space:nowrap}
 @media(max-width:350px){.phaseTrack span{font-size:10px}}
-.tabs{grid-template-columns:1fr 1.35fr 1.15fr .9fr}.tabs a,.tabs button{font-size:12px;padding:12px 3px}
-.mantraDisplay{display:flex;align-items:center;flex-direction:column;gap:3px;margin:5px 6px 12px;background:#fff9;border:1px solid #c7e4dd;border-radius:14px;padding:12px 8px;color:#16675e}
-.mantraDisplay span{font-size:35px;font-weight:800;letter-spacing:.15em;line-height:1.1}
-.mantraDisplay small{color:#476d65;font-size:12px;font-weight:650}
-.meditationSteps{padding-left:21px;margin-bottom:0;font-size:14px;line-height:1.5}.meditationSteps li{padding:4px 0;cursor:default}
-.clock.wideClock{font-size:20px}
-@media(max-width:350px){.tabs a,.tabs button{font-size:10px}}
-
-.rhythmSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0 8px}
-.rhythmSummary span{background:#e7f1ee;padding:10px 4px;border-radius:10px;text-align:center;font-size:12px;color:#49676a}
-.rhythmSummary strong{display:block;color:#176c62;font-size:13px;margin-top:3px}
-.stopNow{display:block;width:100%;margin-top:9px;background:#f8eee3;color:#855629;font-weight:700}
-
-.visualChoice{margin-top:12px}.devotionalVisual{background:#050505;border:1px solid #70562f;border-radius:14px;overflow:hidden;margin:5px 6px 8px;display:flex;justify-content:center;align-items:center}.devotionalVisual img{display:block;height:clamp(210px,65vw,350px);width:100%;object-fit:contain}.devotionalVisual[hidden],#bodyFrame[hidden]{display:none!important}.stage.devotionalStage:has(#breathingVisual:not([hidden])){background:#14110e}.devotionalStage .visualTag{color:#f6d38f;background:#15110ed9;border-radius:5px;padding:3px 5px}.devotionalStage .breathStrip{color:#f2dcb9}.devotionalStage .mantraDisplay{background:#2c2116;border-color:#846739;color:#ffe1a1}.devotionalStage .mantraDisplay small{color:#f1d8b0}.devotionalStage .phaseTrack span:not(.active){color:#efddc8;background:#3c3024}

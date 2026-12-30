@@ -1,5 +1,5 @@
-const C='snorefit-v8';
-const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./training.html','./training.css','./training.js','./shiva-art.webp','./shiva-icon-192.png','./shiva-icon-512.png'];
+const C='snorefit-v9';
+const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./training.html','./training.css?v=9','./training.js?v=9','./shiva-art.webp','./shiva-icon-192.png','./shiva-icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('snorefit-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

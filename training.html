@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103d40">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="shiva-icon-192.png"><link rel="icon" type="image/png" href="shiva-icon-192.png">
-<title>SnoreFit • Yoga & Breath</title><link rel="stylesheet" href="training.css">
-<script src="training.js" defer></script>
+<title>SnoreFit • Yoga & Breath</title><link rel="stylesheet" href="training.css?v=9">
+<script src="training.js?v=9" defer></script>
 </head>
 <body><main>
 <header><a class="back" href="./index.html">‹ SnoreFit</a><span class="eyebrow">GUIDED TRAINING</span></header>
-<nav class="tabs" aria-label="Workout"><a href="./index.html">Snoring</a><button id="suryaTab" type="button" aria-pressed="true">Surya Namaskar</button><button id="breathTab" type="button" aria-pressed="false">Pranayama</button><button id="sohumTab" type="button" aria-pressed="false">So Hum</button></nav>
+<nav class="tabs" aria-label="Workout"><a href="./index.html">Snoring</a><button id="suryaTab" type="button" aria-pressed="true">Surya Namaskar</button><button id="breathTab" type="button" aria-pressed="false">Pranayama</button></nav>
 <div class="heading"><h1 id="title">Surya Namaskar</h1><p id="subtitle">12 poses · guided motion</p></div>
 <div id="breathModePicker" class="modePicker" hidden>  <label class="field">Practice type<select id="breathMode"><option value="gentle" selected>Gentle breathing — no holds</option><option value="ujjayi">Three-stage Ujjayi — trained practice</option></select></label>
   <p class="modeNote" id="breathModeNote"></p>
 </div>
-<div id="sohumModePicker" class="modePicker" hidden><label class="field">So Hum practice<select id="sohumMode"><option value="sohum">Gentle mantra meditation</option><option value="rhythmic">Rhythmic So Hum — trained practice</option><option value="rhythmic-preview">Recording rhythm preview — 26 seconds</option></select></label><p class="modeNote" id="sohumModeNote"></p><label class="field visualChoice">Meditation visual<select id="meditationVisual"><option value="body" selected>Human breathing animation</option><option value="shiva">Shiva devotional artwork</option></select></label></div>
 <section class="player" aria-label="Workout player">
   <div class="status"><span id="position">Pose 1 of 12</span><span id="round">Sequence 1 of 2</span></div>
   <progress id="progress" max="1" value="0" aria-label="Session progress"></progress>
   <div id="stageVisual" class="stage">
     <canvas id="figure" width="720" height="500" role="img" aria-label="Animated posture illustration"></canvas>
 <div id="breathingVisual" hidden>
- <div id="devotionalVisual" class="devotionalVisual" hidden><img src="shiva-art.webp" alt="Lord Shiva dancing with a radiant golden halo" width="760" height="1267"></div>
- <div class="bodyFrame" id="bodyFrame">
+ <div class="bodyFrame">
  <svg id="breathBody" viewBox="0 0 350 280" role="img" aria-label="Human breathing illustration showing both lungs, diaphragm and airflow">
   <defs>
    <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#edc4a6"/><stop offset="1" stop-color="#bc805f"/></linearGradient>
@@ -75,7 +73,6 @@
  </svg>
  </div>
  <div class="breathStrip"><span id="breathStatus">Ready</span><span id="breathMotionText">Diaphragm relaxes</span></div>
- <div id="mantraDisplay" class="mantraDisplay" hidden><span id="mantraWord">SO</span><small id="mantraPrompt">Inhale · silently repeat</small></div>
  <div class="phaseTrack" id="phaseTrack" aria-label="Breath cycle"></div>
 </div>
     <span id="visualTag" class="visualTag">POSTURE DEMO</span>
@@ -83,7 +80,7 @@
   <div class="pose"><div id="cue" class="cue" aria-live="polite">Exhale gently</div><h2 id="poseName">Pranamasana</h2><p id="englishName">Prayer pose</p><p id="instruction"></p></div>
   <div class="timerRow"><div class="clock" id="clock">8<span>s</span></div><div><strong id="counter">Ready to begin</strong><small id="remaining">Total 3:12</small></div></div>
   <button class="primary" id="start" type="button">Start training</button>
-  <button id="stopNow" class="stopNow" hidden type="button">Stop &amp; breathe normally</button><div class="controls"><button id="previous" type="button">‹ Previous</button><button id="reset" type="button">Restart</button><button id="next" type="button">Next ›</button></div>
+  <div class="controls"><button id="previous" type="button">‹ Previous</button><button id="reset" type="button">Restart</button><button id="next" type="button">Next ›</button></div>
   <p id="complete" class="complete" hidden role="status"></p>
 </section>
 <section class="settings">
@@ -98,12 +95,11 @@
   <div id="customCounts" class="countGrid" hidden><label>Stage 1<input id="count1" type="number" min="1" max="10" value="8"></label><label>Stage 2<input id="count2" type="number" min="1" max="10" value="8"></label><label>Stage 3<input id="count3" type="number" min="1" max="10" value="6"></label></div>
   <div id="holdWarning" class="holdWarning" hidden>For adults already trained in this technique, without contraindications. Avoid breath retention with high blood pressure, cardiovascular or respiratory disease, pregnancy, or recent illness/surgery; select no-hold mode instead. Do not strain or struggle for breath.</div>
  </div>
- <div id="sohumSettings" class="settings-grid" hidden><label>Practice duration<select id="sohumDuration"><option value="2">2 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option></select></label><label>Breathing guide<select id="sohumPace"><option value="4,4" selected>4s in / 4s out</option><option value="3,3">3s in / 3s out</option><option value="3,4">3s in / 4s out</option><option value="natural">Own natural rhythm</option></select></label></div>
- <div id="previewSettings" hidden><div class="rhythmSummary"><span>Slow<strong>≈ 2.36s</strong></span><span>Medium<strong>≈ 1.82s</strong></span><span>Very fast<strong>≈ 0.94s</strong></span></div><p class="modeNote">Approximate So Hum chant-cycle timings measured from a short recording. This is a demonstration, not a breathing prescription. Voice cues at slower speeds; optional beeps mark the faster pattern. Breathe normally throughout.</p></div><div id="rhythmicSettings" hidden><div class="rhythmSummary"><span>Slow<strong>20 breaths</strong></span><span>Medium<strong>40 breaths</strong></span><span>Fast<strong>40 breaths</strong></span></div><p class="modeNote">3 cycles followed by recovery, slower breaths and quiet meditation. These are reference timings; follow your instructor’s exact pace rather than forcing a rhythm.</p></div><div class="toggles"><label><input id="voice" type="checkbox" checked> Voice guidance</label><label><input id="beep" type="checkbox"> Transition beep</label></div>
+ <div class="toggles"><label><input id="voice" type="checkbox" checked> Voice guidance</label><label><input id="beep" type="checkbox"> Transition beep</label></div>
  <small>Follow your own comfortable breathing rhythm. Pause for breaks.</small>
 </section>
-<section id="sequenceSection"><h2 id="sequenceTitle">Pose sequence</h2><div id="sequence" class="sequence"></div></section><section id="sohumGuide" hidden><h2>How to meditate</h2><ol class="meditationSteps"><li>Sit comfortably and relax your shoulders.</li><li>Notice the natural rhythm of your breath.</li><li>Mentally repeat <strong>So</strong> as you breathe in and <strong>Hum</strong> as you breathe out.</li><li>If your mind wanders, gently return to the mantra. Keep breathing comfortably; do not force or hold your breath.</li><li>When the timer ends, rest for a moment before opening your eyes.</li></ol></section>
-<section id="rhythmicGuide" hidden><h2>Rhythmic practice</h2><p class="meditationSteps">The published three-speed sequence is shown here as an independent timing companion for adults already trained in this breathing practice. The slow and medium stages progress to faster breathing; the session concludes with relaxed natural breathing, slow So Hum breaths and quiet rest. Follow your instructor if their rhythm differs. The timer is not a substitute for instruction.</p><small><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2231388/" target="_blank" rel="noopener noreferrer">Published reference on breathing rates</a></small></section><section class="safety"><h2>Practice safely</h2><p id="safetyText"></p><p id="practiceDetails" hidden></p><p>Stop if you feel dizzy, pain, or unusual breathlessness. These exercises are not a treatment for sleep apnea and do not replace prescribed CPAP.</p><a id="source" href="https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure" target="_blank" rel="noopener noreferrer">Yoga and blood pressure guidance ↗</a><span id="breathSources" hidden><br><a href="https://www.degruyterbrill.com/de/document/doi/10.1515/jcim-2020-0172/html" target="_blank" rel="noopener noreferrer">Published three-stage Ujjayi protocol ↗</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10989416/" target="_blank" rel="noopener noreferrer">Breath retention and blood pressure precautions ↗</a></span></section>
+<section id="sequenceSection"><h2 id="sequenceTitle">Pose sequence</h2><div id="sequence" class="sequence"></div></section>
+<section class="safety"><h2>Practice safely</h2><p id="safetyText"></p><p id="practiceDetails" hidden></p><p>Stop if you feel dizzy, pain, or unusual breathlessness. These exercises are not a treatment for sleep apnea and do not replace prescribed CPAP.</p><a id="source" href="https://www.harvardhealth.org/heart-health/yoga-and-high-blood-pressure" target="_blank" rel="noopener noreferrer">Yoga and blood pressure guidance ↗</a><span id="breathSources" hidden><br><a href="https://www.degruyterbrill.com/de/document/doi/10.1515/jcim-2020-0172/html" target="_blank" rel="noopener noreferrer">Published three-stage Ujjayi protocol ↗</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10989416/" target="_blank" rel="noopener noreferrer">Breath retention and blood pressure precautions ↗</a></span></section>
 <section><h2>Completion history</h2><div id="history"></div><small>Completed sessions are saved only on this device. Skipped sessions are not recorded as complete.</small></section>
 <footer>SnoreFit · Original simplified posture illustrations, not camera-based motion tracking.</footer>
 </main>
